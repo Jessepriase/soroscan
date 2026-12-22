@@ -16,6 +16,14 @@ on:
       - "django-backend/**"
       - ".github/workflows/pact-tests.yml"
 
+# Superseded PR runs are cancelled; branch pushes on main/dev are allowed to finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   consumer-typescript:
     name: Consumer tests (TypeScript SDK)
@@ -25,9 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: "22"
 
       - name: Install dependencies
         working-directory: sdk/typescript

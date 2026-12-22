@@ -8,6 +8,8 @@ import type {
   GetEventsByContractsResponse,
   RecordStructuredEventParams,
   RecordStructuredEventResponse,
+  RecordEventParams,
+  RecordEventResponse,
   RecordTaggedEventParams,
   RecordTaggedEventResponse,
   GetContractsParams,
@@ -111,6 +113,7 @@ export class SoroScanClient {
     options: {
       query?: Record<string, unknown>;
       body?: unknown;
+      acceptFailedTransaction?: boolean;
     } = {}
   ): Promise<T> {
     const url =
@@ -185,7 +188,11 @@ export class SoroScanClient {
 
       const json = await response.json().catch(() => null);
 
-      if (!response.ok) {
+      const failedTransaction =
+        options.acceptFailedTransaction &&
+        response.status === 400 &&
+        (json as { status?: unknown } | null)?.status === "failed";
+      if (!response.ok && !failedTransaction) {
         const body = (json as Record<string, unknown> | null) ?? {};
         const code =
           (body["code"] as string | undefined) ??
@@ -235,6 +242,52 @@ export class SoroScanClient {
   }
 
   // ─── Events ────────────────────────────────────────────────────────────────
+
+  /** Submit a plain event to the on-chain recorder. */
+  async recordEvent(params: RecordEventParams): Promise<RecordEventResponse> {
+    const validateLength = (field: "contractId" | "eventType", value: string, max: number) => {
+      if (!value.trim() || value.length > max) {
+        throw new SoroScanValidationError(
+          `recordEvent: ${field} must be between 1 and ${max} characters`,
+          "validation_error",
+          { field, value },
+          field,
+          value
+        );
+      }
+    };
+    validateLength("contractId", params.contractId, 56);
+    validateLength("eventType", params.eventType, 100);
+    if (!/^[0-9a-fA-F]{64}$/.test(params.payloadHash)) {
+      throw new SoroScanValidationError(
+        "recordEvent: payloadHash must be a 64-character hexadecimal string",
+        "validation_error",
+        { field: "payloadHash", value: params.payloadHash },
+        "payloadHash",
+        params.payloadHash
+      );
+    }
+
+    const response = await this.#request<{
+      status: "submitted" | "failed";
+      tx_hash?: string;
+      transaction_status: string;
+      error?: string;
+    }>("POST", "/api/ingest/record/", {
+      body: {
+        contract_id: params.contractId,
+        event_type: params.eventType,
+        payload_hash: params.payloadHash,
+      },
+      acceptFailedTransaction: true,
+    });
+    return {
+      status: response.status,
+      txHash: response.tx_hash,
+      transactionStatus: response.transaction_status,
+      error: response.error,
+    };
+  }
 
   /**
    * Retrieve a paginated list of contract events.
@@ -681,7 +734,7 @@ export class SoroScanClient {
   async testWebhook(webhookId: string): Promise<{ status: string }> {
     return this.#request<{ status: string }>(
       "POST",
-      `/api/webhooks/${encodeURIComponent(webhookId)}/test/`
+      `/v1/webhooks/${encodeURIComponent(webhookId)}/test`
     );
   }
 }

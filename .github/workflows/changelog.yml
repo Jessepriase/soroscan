@@ -16,6 +16,7 @@ jobs:
   changelog:
     name: Generate changelog
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7

@@ -38,6 +38,8 @@ export type {
   GetEventsResponse,
   GetEventsByContractsParams,
   GetEventsByContractsResponse,
+  RecordEventParams,
+  RecordEventResponse,
   RecordStructuredEventParams,
   RecordStructuredEventResponse,
   // Contracts

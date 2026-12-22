@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 from datetime import datetime
 from enum import Enum
@@ -50,6 +51,8 @@ from ..graphql_extensions import (
     field_permission_classes,
 )
 from ..graphql_n1_detector import N1QueryDetectorExtension
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Contract-ID validation (issue #1700)
@@ -1333,7 +1336,12 @@ class Mutation:
                     link=f"/contracts/{contract.contract_id}",
                 )
             except Exception:
-                pass
+                logger.warning(
+                    "Failed to create contract-paused notification for contract_id=%s",
+                    contract.contract_id,
+                    exc_info=True,
+                    extra={"contract_id": contract.contract_id},
+                )
 
         return contract
 

@@ -69,7 +69,10 @@ def start_prometheus_metrics_server(**kwargs):
     multiprocess.MultiProcessCollector(registry)
     _metrics_http_server, _ = start_http_server(
         int(os.getenv("PROMETHEUS_METRICS_PORT", "9100")),
-        addr="0.0.0.0",
+        # The Prometheus scrape target must be reachable from the scraper
+        # outside the pod; limit exposure with network policy, or bind a
+        # different interface via PROMETHEUS_METRICS_ADDR.
+        addr=os.getenv("PROMETHEUS_METRICS_ADDR", "0.0.0.0"),  # nosec B104 # Prometheus scrape endpoint, see comment above
         registry=registry,
     )
 
