@@ -22,11 +22,15 @@ on:
     paths:
       - 'django-backend/**'
       - '.github/workflows/django.yml'
+      - 'scripts/check_env_example.py'
+      - 'scripts/env_example_allowlist.txt'
   pull_request:
     branches: [main, dev]
     paths:
       - 'django-backend/**'
       - '.github/workflows/django.yml'
+      - 'scripts/check_env_example.py'
+      - 'scripts/env_example_allowlist.txt'
 
 jobs:
   test:
@@ -141,6 +145,19 @@ jobs:
           name: backend-coverage
           fail_ci_if_error: false
 
+  env-example-sync:
+    # Issue #2163: fail when settings.py reads an environment variable that
+    # .env.example does not document (active NAME= or commented # NAME= entry).
+    # The allow-list is scripts/env_example_allowlist.txt.
+    name: settings.py / .env.example sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Embedded self-test for the env-example checker
+        run: python3 scripts/check_env_example.py --self-test
+      - name: Check .env.example covers settings.py reads
+        run: python3 scripts/check_env_example.py
   migration-rollbacks:
     name: Migration rollback tests
     runs-on: ubuntu-latest
