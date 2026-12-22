@@ -318,6 +318,17 @@ SPECTACULAR_SETTINGS = {
         {"name": "analytics", "description": "Cost, rate-limit, and error analytics"},
         {"name": "admin", "description": "Staff-only administrative endpoints"},
     ],
+    # Disambiguate enum names that appear in multiple models with the same choices.
+    # WebhookDeliveryLog and WebhookReplayJob both have a "status" CharField with
+    # partially overlapping choice sets, which causes drf-spectacular to produce the
+    # opaque collision name "Status1a9Enum". The overrides below give each one a
+    # stable, readable name.
+    "ENUM_NAME_OVERRIDES": {
+        "WebhookDeliveryStatusEnum": "soroscan.ingest.models.WebhookDeliveryLog.STATUS_CHOICES",
+        "WebhookReplayJobStatusEnum": "soroscan.ingest.models.WebhookReplayJob.STATUS_CHOICES",
+    },
+    # Suppress the warning about the enum collision that is now resolved above.
+    "ENUM_GENERATE_CHOICE_DESCRIPTION_OVERRIDE": "resolve",
 }
 
 # Simple JWT Settings

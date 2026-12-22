@@ -6,6 +6,8 @@ import requests
 import redis as redis_lib
 
 from django.db import connection
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -37,6 +39,11 @@ def get_uptime_payload() -> dict:
     }
 
 
+@extend_schema(
+    tags=["health"],
+    summary="Liveness probe",
+    responses={200: inline_serializer("HealthResponse", fields={"status": serializers.CharField()})},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 @throttle_classes([])
@@ -50,6 +57,11 @@ def health_view(request):
     )
 
 
+@extend_schema(
+    tags=["health"],
+    summary="Lightweight ping",
+    responses={200: inline_serializer("PingResponse", fields={"status": serializers.CharField()})},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 @throttle_classes([])
@@ -61,6 +73,11 @@ def ping_view(request):
     return Response({"status": "ok"})
 
 
+@extend_schema(
+    tags=["health"],
+    summary="Readiness probe",
+    responses={200: inline_serializer("ReadinessResponse", fields={"status": serializers.CharField()})},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 @throttle_classes([])
@@ -172,6 +189,11 @@ def readiness_view(request):
     }, status=status_code)
 
 
+@extend_schema(
+    tags=["health"],
+    summary="Worker health probe",
+    responses={200: inline_serializer("WorkerHealthResponse", fields={"status": serializers.CharField()})},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 @throttle_classes([])

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.db.models import Q
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework import authentication, exceptions
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from soroscan.ingest.models import APIKey
@@ -105,3 +106,34 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
 
     def authenticate_header(self, request):
         return 'ApiKey realm="api"'
+
+
+class BearerJWTAuthenticationScheme(OpenApiAuthenticationExtension):
+    """Register BearerJWTAuthentication with drf-spectacular as a Bearer/JWT scheme."""
+    target_class = "soroscan.authentication.BearerJWTAuthentication"
+    name = "jwtAuth"
+
+    def get_security_definition(self, auto_schema):
+        return {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+        }
+
+
+class APIKeyAuthenticationScheme(OpenApiAuthenticationExtension):
+    """Register APIKeyAuthentication with drf-spectacular as an ApiKey scheme."""
+    target_class = "soroscan.authentication.APIKeyAuthentication"
+    name = "apiKeyAuth"
+
+    def get_security_definition(self, auto_schema):
+        return {
+            "type": "apiKey",
+            "in": "header",
+            "name": "Authorization",
+            "description": (
+                "API key authentication. "
+                "Pass the key as ``Authorization: ApiKey <key>`` "
+                "or ``Authorization: Bearer <key>``."
+            ),
+        }

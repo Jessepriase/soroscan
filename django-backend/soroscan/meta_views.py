@@ -26,6 +26,11 @@ from soroscan.db_pool import DB_POOL_SETTINGS, emit_pool_metrics
 logger = logging.getLogger(__name__)
 
 
+@extend_schema(
+    tags=["meta"],
+    summary="Application version",
+    responses={200: {"type": "object", "properties": {"version": {"type": "string"}, "commit": {"type": "string"}}}},
+)
 @api_view(["GET"])
 def version_view(request):
     """Return the application version and deployed Git commit SHA."""
@@ -147,7 +152,7 @@ def _collect_fallback_pool_stats(conn_wrapper):
         "connection leaks or pool exhaustion.  **Admin (staff) access required.**"
     ),
     tags=["meta"],
-    auth=["jwtAuth"],
+    auth=[{"jwtAuth": []}],
 )
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -214,6 +219,7 @@ def db_pool_stats_view(request):
 
 
 @extend_schema(
+    request=None,
     responses=inline_serializer(
         name="DbPoolMetricsResponse",
         fields={
@@ -228,7 +234,7 @@ def db_pool_stats_view(request):
         "**Admin (staff) access required.**"
     ),
     tags=["meta"],
-    auth=["jwtAuth"],
+    auth=[{"jwtAuth": []}],
 )
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])

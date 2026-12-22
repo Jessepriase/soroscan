@@ -14,6 +14,8 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -75,6 +77,15 @@ _MOCK_PRS = [
 ]
 
 
+@extend_schema(
+    tags=["meta"],
+    summary="Developer project summary",
+    responses={200: inline_serializer("DevSummaryResponse", fields={
+        "unfinished_issues": serializers.DictField(),
+        "active_contributors": serializers.IntegerField(),
+        "recent_prs": serializers.ListField(),
+    })},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def dev_summary_view(request):

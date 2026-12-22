@@ -7,6 +7,8 @@ These endpoints return the cursor-based pagination shape expected by
 from __future__ import annotations
 
 from django.db.models import Q
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -98,6 +100,12 @@ def _parse_first(raw):
     return max(0, min(first, MAX_PAGE_SIZE))
 
 
+@extend_schema(
+    operation_id="v1_events_list",
+    tags=["events"],
+    summary="List contract events (SDK cursor-based)",
+    responses={200: {"type": "object", "properties": {"items": {"type": "array"}, "pageInfo": {"type": "object"}, "totalCount": {"type": "integer"}}}},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def list_events(request):
@@ -226,6 +234,12 @@ def list_events(request):
     )
 
 
+@extend_schema(
+    operation_id="v1_contract_retrieve",
+    tags=["contracts"],
+    summary="Retrieve a single contract (SDK)",
+    responses={200: {"type": "object"}, 404: {"type": "object"}},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def get_contract(request, contract_id: str):
@@ -259,6 +273,15 @@ def _dead_letter_entitlement_q(user) -> Q:
     )
 
 
+@extend_schema(
+    operation_id="v1_dead_letters_bulk_replay",
+    tags=["webhooks"],
+    summary="Bulk replay dead-letter webhooks (SDK)",
+    request=inline_serializer("BulkDeadLetterReplayRequest", fields={
+        "dead_letter_ids": serializers.ListField(child=serializers.IntegerField()),
+    }),
+    responses={202: {"type": "object", "properties": {"message": {"type": "string"}, "job_ids": {"type": "array"}}}},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def bulk_replay_dead_letters(request):
@@ -347,6 +370,16 @@ def bulk_replay_dead_letters(request):
     }, status=status.HTTP_202_ACCEPTED)
 
 
+@extend_schema(
+    operation_id="v1_dead_letters_replay",
+    tags=["webhooks"],
+    summary="Re-queue dead-lettered webhook deliveries (SDK)",
+    request=inline_serializer("V1DLQReplayRequest", fields={
+        "delivery_ids": serializers.ListField(child=serializers.IntegerField(), required=False),
+        "contract_id": serializers.CharField(required=False),
+    }),
+    responses={202: {"type": "object", "properties": {"message": {"type": "string"}, "task_id": {"type": "string"}}}},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def replay_dlq_webhooks(request):
@@ -415,6 +448,12 @@ def _bool_param(raw):
     return str(raw).strip().lower() in {"1", "true", "yes"}
 
 
+@extend_schema(
+    operation_id="v1_contracts_list",
+    tags=["contracts"],
+    summary="List tracked contracts (SDK cursor-based)",
+    responses={200: {"type": "object", "properties": {"items": {"type": "array"}, "pageInfo": {"type": "object"}, "totalCount": {"type": "integer"}}}},
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def list_contracts(request):
@@ -573,6 +612,26 @@ def _validate_url(url):
         return None, str(exc)
 
 
+@extend_schema(
+    methods=["GET"],
+    operation_id="v1_webhooks_list",
+    tags=["webhooks"],
+    summary="List webhooks (SDK)",
+    request=None,
+    responses={200: {"type": "object", "properties": {"items": {"type": "array"}, "totalCount": {"type": "integer"}}}},
+)
+@extend_schema(
+    methods=["POST"],
+    operation_id="v1_webhooks_create",
+    tags=["webhooks"],
+    summary="Create a webhook (SDK)",
+    request=inline_serializer("WebhookCreateRequest", fields={
+        "url": serializers.CharField(),
+        "triggers": serializers.ListField(child=serializers.CharField()),
+        "contractId": serializers.CharField(),
+    }),
+    responses={201: {"type": "object"}},
+)
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def webhooks_collection(request):
@@ -621,6 +680,30 @@ def webhooks_collection(request):
     )
 
 
+@extend_schema(
+    methods=["GET"],
+    operation_id="v1_webhook_retrieve",
+    tags=["webhooks"],
+    summary="Retrieve a webhook (SDK)",
+    request=None,
+    responses={200: {"type": "object"}},
+)
+@extend_schema(
+    methods=["PATCH"],
+    operation_id="v1_webhook_update",
+    tags=["webhooks"],
+    summary="Update a webhook (SDK)",
+    request=inline_serializer("WebhookUpdateRequest", fields={"url": serializers.CharField(required=False), "status": serializers.CharField(required=False)}),
+    responses={200: {"type": "object"}},
+)
+@extend_schema(
+    methods=["DELETE"],
+    operation_id="v1_webhook_destroy",
+    tags=["webhooks"],
+    summary="Delete a webhook (SDK)",
+    request=None,
+    responses={204: None},
+)
 @api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def webhook_detail(request, webhook_id: str):
