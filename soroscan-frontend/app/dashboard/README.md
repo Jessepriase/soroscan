@@ -18,7 +18,7 @@ indexed contract events.
 
 - Glowing rows on hover with color-coded event types
 - Retro terminal aesthetic with cyan/green color scheme
-- Responsive design that converts to card view on mobile
+- Responsive design that hides secondary columns on mobile
 
 ### User Experience
 
@@ -66,6 +66,27 @@ Uses the terminal theme from `components/ingest/ingest-terminal.module.css` with
 - Monospace font (JetBrains Mono, Fira Code, IBM Plex Mono)
 - Glow effects on hover
 - Scanline overlay effect
+
+## Implementation Notes
+
+- Pagination fetches one page plus a single extra event; the extra row is used to detect whether a next page exists, so
+  the dashboard never issues COUNT queries.
+- Search runs client-side and filters the currently loaded page only. Contract, event type, and date range filters are
+  applied server-side.
+- Page size defaults to 25 and is persisted per browser in `localStorage` under `soroscan:page-size`.
+- Pressing Escape closes the event detail modal.
+
+## Troubleshooting
+
+- **No events shown** — select a contract first; the event list only loads once a contract is chosen. If a contract is
+  selected, relax or clear the filters.
+- **Copy buttons do nothing** — the Clipboard API requires a user gesture and a secure context (HTTPS or localhost).
+- **Exports are empty** — events must be loaded and match the current filters before exporting.
+
+## Development
+
+Component tests live in `app/dashboard/components/__tests__/` and run with the frontend Jest suite (`npm test` inside
+`soroscan-frontend/`).
 
 ## Future Enhancements
 

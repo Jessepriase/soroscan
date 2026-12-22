@@ -1,3 +1,7 @@
+> [!NOTE]
+> **Archived Document**: This document is a historical PR/implementation summary preserved for audit and historical reference.
+> For current active documentation, see `soroscan-frontend/app/dashboard/README.md`.
+
 # Event Explorer Dashboard - Quick Start Guide
 
 ## Getting Started
@@ -110,7 +114,7 @@ Each event type gets a unique color with a glowing effect on hover:
 ## Keyboard Shortcuts
 
 | Key | Action |
-|-----|--------|
+| --- | ------ |
 | Tab | Navigate between filters |
 | Enter | Apply filters (when in input) |
 | Escape | Close modal |

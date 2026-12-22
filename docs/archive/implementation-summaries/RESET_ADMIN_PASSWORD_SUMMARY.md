@@ -1,3 +1,7 @@
+> [!NOTE]
+> **Archived Document**: This document is a historical PR/implementation summary preserved for audit and historical reference.
+> For current active documentation, see `django-backend/docs/RESET_ADMIN_PASSWORD.md`.
+
 # Reset Admin Password - Implementation Summary
 
 ## Overview
@@ -122,7 +126,7 @@ The test suite includes:
 ## Error Handling
 
 | Scenario | Behavior |
-|----------|----------|
+| ---------- | ---------- |
 | User doesn't exist | Shows error + lists available users |
 | Passwords don't match | Clear error message |
 | Empty password | Validation error |

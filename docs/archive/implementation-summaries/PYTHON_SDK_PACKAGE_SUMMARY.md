@@ -1,3 +1,7 @@
+> [!NOTE]
+> **Archived Document**: This document is a historical PR/implementation summary preserved for audit and historical reference.
+> For current active documentation, see `sdk/python/README.md`.
+
 # SoroScan Python SDK - Package Summary
 
 ## Overview
