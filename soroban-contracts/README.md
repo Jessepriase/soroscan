@@ -53,9 +53,15 @@ impl CustomEventContract {
 
 ## Building
 
+The Rust toolchain is pinned to 1.85.0 by `soroban-contracts/rust-toolchain.toml`, which also installs the `rustfmt`
+and `clippy` components plus the `wasm32v1-none` target. Any cargo or rustup command run inside `soroban-contracts/`
+uses that pin automatically, so a fresh checkout needs no extra `rustup` commands. Build for the `wasm32v1-none`
+target; on Rust 1.82+ building for `wasm32-unknown-unknown` instead produces a contract that fails at runtime with
+`WasmVm InvalidAction`.
+
 ```bash
 cd soroscan_core
-cargo build --target wasm32-unknown-unknown --release
+cargo build --target wasm32v1-none --release
 ```
 
 ## Testing
@@ -129,7 +135,7 @@ The Python and TypeScript SDKs expose this as `get_contract_recent_events` and `
 
 ```bash
 soroban contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --source <YOUR_SECRET_KEY> \
   --rpc-url https://soroban-testnet.stellar.org \
   --network-passphrase "Test SDF Network ; September 2015"

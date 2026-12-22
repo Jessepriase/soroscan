@@ -20,11 +20,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@1.85
-        with:
-          targets: wasm32-unknown-unknown
-          components: clippy, rustfmt
+      - name: Install Rust toolchain pinned by rust-toolchain.toml
+        # rustup reads soroban-contracts/rust-toolchain.toml (channel 1.85.0,
+        # clippy/rustfmt components, wasm32v1-none target) and installs it,
+        # including the listed components and target.
+        working-directory: ./soroban-contracts
+        run: |
+          rustup show
+          rustup component add rustfmt clippy
+          rustup target add wasm32v1-none
+          rustc --version
+          rustup target list --installed
 
       - name: Cache cargo registry
         uses: actions/cache@v6
@@ -52,17 +58,17 @@ jobs:
       - name: Build WASM contract
         working-directory: ./soroban-contracts/soroscan_core
         run: |
-          cargo build --target wasm32-unknown-unknown --release
+          cargo build --target wasm32v1-none --release
 
       - name: Verify WASM artifact
         working-directory: ./soroban-contracts/soroscan_core
         run: |
-          ls -lh target/wasm32-unknown-unknown/release/*.wasm
-          file target/wasm32-unknown-unknown/release/*.wasm
+          ls -lh target/wasm32v1-none/release/*.wasm
+          file target/wasm32v1-none/release/*.wasm
 
       - name: Upload WASM artifact
         uses: actions/upload-artifact@v7
         with:
           name: soroscan-contract
-          path: soroban-contracts/soroscan_core/target/wasm32-unknown-unknown/release/*.wasm
+          path: soroban-contracts/soroscan_core/target/wasm32v1-none/release/*.wasm
           retention-days: 7
