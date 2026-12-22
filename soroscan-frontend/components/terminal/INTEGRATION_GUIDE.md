@@ -258,18 +258,8 @@ function ContractEventsTable({ contractId }: { contractId: string }) {
 
 ## Testing the Component
 
-Create a test page in your app to verify the responsive behavior:
-
-```tsx
-// app/test/responsive-table/page.tsx
-import { ResponsiveTableDemo } from "@/components/terminal/examples/ResponsiveTableDemo"
-
-export default function TestResponsiveTablePage() {
-  return <ResponsiveTableDemo />
-}
-```
-
-Then visit `/test/responsive-table` in your browser and resize the window to test the responsive behavior.
+Run Storybook (`pnpm storybook`) and open the `Terminal/ResponsiveTable` stories to verify the responsive behavior by
+resizing the browser window.
 
 ## Next Steps
 

@@ -12,7 +12,6 @@ const NAV_COLS = [
       { label: "Home", href: "/" },
       { label: "Features", href: "/features" },
       { label: "Dashboard", href: "/dashboard" },
-      { label: "Gallery", href: "/gallery" },
     ],
   },
   {

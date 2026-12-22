@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import NextImage from "next/image"
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -86,8 +87,14 @@ function CropTool({
         className="relative border border-terminal-green/30 inline-block"
         style={{ width: displayW, height: displayH }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="Crop preview" width={displayW} height={displayH} className="block" />
+        <NextImage
+          src={src}
+          alt="Crop preview"
+          width={displayW}
+          height={displayH}
+          unoptimized
+          className="block"
+        />
         {/* Crop rectangle overlay */}
         <div
           className="absolute border-2 border-terminal-cyan pointer-events-none"
@@ -226,12 +233,12 @@ export function OrgLogoUpload({
       {/* Current preview */}
       {preview && !cropping && (
         <div className="flex items-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <NextImage
             src={preview}
             alt="Organization logo preview"
             width={64}
             height={64}
+            unoptimized
             className="w-16 h-16 object-cover border border-terminal-green/30"
             data-testid="logo-preview"
           />

@@ -73,7 +73,6 @@ pnpm run codegen:watch
 ## Routes
 
 - `/` - Landing page
-- `/gallery` - Terminal component gallery
 - `/contracts/[contractId]/timeline` - Contract timeline
 - `/contracts/[contractId]/events/explorer` - Contract event explorer
 

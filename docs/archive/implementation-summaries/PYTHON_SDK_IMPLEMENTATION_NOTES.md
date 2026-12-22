@@ -1,3 +1,7 @@
+> [!NOTE]
+> **Archived Document**: This document is a historical PR/implementation summary preserved for audit and historical reference.
+> For current active documentation, see `sdk/python/README.md`.
+
 # Implementation Notes
 
 Documentation of implementation decisions and acceptance criteria verification.
@@ -84,7 +88,7 @@ Created as specified:
 ### REST API → SDK Methods
 
 | Endpoint | Method | Status |
-|----------|--------|--------|
+| ---------- | -------- | -------- |
 | GET /api/ingest/contracts/ | `get_contracts()` | ✅ |
 | POST /api/ingest/contracts/ | `create_contract()` | ✅ |
 | GET /api/ingest/contracts/{id}/ | `get_contract()` | ✅ |

@@ -89,3 +89,20 @@ def test_signing_public_key_endpoint():
     assert response.data["algorithm"] == "ed25519"
     assert response.data["public_key"] == public_key_base64()
     assert response.data["header"] == "X-Signature"
+
+
+# ---------------------------------------------------------------------------
+# Issue #2145 (first ~10% slice): direct coverage of parse_x_signature_header
+# for malformed input. Receivers verify every webhook with this helper, so a
+# header without the ``ed25519=`` prefix must fail loudly with ValueError
+# instead of being treated as a valid signature.
+# Remaining follow-up cases: empty string, None, invalid base64, truncated
+# signature, tampered payload, another key's signature, wrong public_key_b64.
+# ---------------------------------------------------------------------------
+from soroscan.webhook_signing import parse_x_signature_header
+
+
+class TestParseXSignatureHeader:
+    def test_header_without_prefix_raises_value_error(self):
+        with pytest.raises(ValueError):
+            parse_x_signature_header("sha256=deadbeef")

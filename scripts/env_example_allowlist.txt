@@ -1,0 +1,8 @@
+# Environment variables that settings.py reads but that are intentionally NOT
+# documented in django-backend/.env.example. Keep this list short and justified;
+# every entry needs a reason comment directly beneath it.
+#
+# DJANGO_SETTINGS_MODULE is set by tooling (manage.py, pytest, CI) before Django
+# boots; it selects the settings module and is documented in docs/ENVIRONMENT.md
+# rather than as a deployment variable.
+DJANGO_SETTINGS_MODULE

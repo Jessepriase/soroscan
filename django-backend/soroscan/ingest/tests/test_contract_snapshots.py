@@ -2,6 +2,8 @@
 Tests for contract snapshot capture, diff tracking, API, GraphQL, admin, and tasks.
 """
 
+import hashlib
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -13,11 +15,16 @@ from rest_framework.test import APIClient
 
 from soroscan.ingest.models import ContractSnapshot, StateChange
 from soroscan.ingest.services.contract_state import (
+    DEFAULT_MAX_SNAPSHOT_BYTES,
+    DEFAULT_SNAPSHOT_INTERVAL,
     compute_state_diff,
     create_contract_snapshot,
     decode_state_payload,
+    get_state_at_ledger,
+    max_snapshot_bytes,
     normalize_state_payload,
     should_snapshot_contract,
+    snapshot_interval,
 )
 from soroscan.ingest.tasks import snapshot_contract_state
 from soroscan.ingest.tests.factories import TrackedContractFactory, UserFactory
@@ -248,3 +255,189 @@ class TestSnapshotAdmin:
         assert b"State timeline" in response.content
         assert b"1000" in response.content
         assert b"2000" in response.content
+
+
+@pytest.mark.django_db
+class TestGetStateAtLedger:
+    """get_state_at_ledger returns the latest snapshot at or before a ledger."""
+
+    @pytest.fixture
+    def contract(self):
+        contract = TrackedContractFactory(last_indexed_ledger=3000)
+        create_contract_snapshot(contract, 1000, {"supply": 100, "paused": False})
+        create_contract_snapshot(contract, 2000, {"supply": 150, "paused": False})
+        create_contract_snapshot(contract, 3000, {"supply": 150, "paused": True})
+        return contract
+
+    def _state(self, contract, ledger):
+        snapshot = get_state_at_ledger(contract, ledger)
+        return snapshot, decode_state_payload(snapshot.state_data) if snapshot else None
+
+    @pytest.mark.parametrize(
+        "ledger,expected_ledger,expected_state",
+        [
+            (1000, 1000, {"supply": 100, "paused": False}),
+            (2000, 2000, {"supply": 150, "paused": False}),
+            (3000, 3000, {"supply": 150, "paused": True}),
+        ],
+    )
+    def test_exact_snapshot_ledger(
+        self, contract, ledger, expected_ledger, expected_state
+    ):
+        snapshot, state = self._state(contract, ledger)
+        assert snapshot.ledger_sequence == expected_ledger
+        assert state == expected_state
+
+    @pytest.mark.parametrize(
+        "ledger,expected_ledger", [(1001, 1000), (1999, 1000), (2500, 2000)]
+    )
+    def test_between_snapshots_returns_the_earlier_one(
+        self, contract, ledger, expected_ledger
+    ):
+        snapshot, _ = self._state(contract, ledger)
+        assert snapshot.ledger_sequence == expected_ledger
+
+    def test_between_snapshots_includes_the_changes_up_to_that_point(self, contract):
+        snapshot, state = self._state(contract, 2999)
+        assert state == {"supply": 150, "paused": False}
+        changes = {
+            c.field_name: (c.old_value, c.new_value) for c in snapshot.changes.all()
+        }
+        assert changes == {"supply": (100, 150)}
+
+    @pytest.mark.parametrize("ledger", [3001, 10_000_000])
+    def test_after_the_last_snapshot_returns_the_latest(self, contract, ledger):
+        snapshot, state = self._state(contract, ledger)
+        assert snapshot.ledger_sequence == 3000
+        assert state == {"supply": 150, "paused": True}
+
+    @pytest.mark.parametrize("ledger", [999, 1, 0, -1])
+    def test_before_the_first_snapshot_returns_none(self, contract, ledger):
+        # No state is known before the first snapshot, so callers get None
+        # (the GraphQL contractState query then returns null).
+        assert get_state_at_ledger(contract, ledger) is None
+
+    def test_contract_without_snapshots_returns_none(self):
+        contract = TrackedContractFactory()
+        assert get_state_at_ledger(contract, 5000) is None
+
+    def test_ignores_other_contracts_snapshots(self, contract):
+        other = TrackedContractFactory()
+        create_contract_snapshot(other, 2500, {"supply": 999})
+        snapshot, state = self._state(contract, 2600)
+        assert snapshot.contract_id == contract.pk
+        assert state == {"supply": 150, "paused": False}
+
+    def test_snapshots_created_out_of_order(self):
+        contract = TrackedContractFactory()
+        create_contract_snapshot(contract, 3000, {"v": 3})
+        create_contract_snapshot(contract, 1000, {"v": 1})
+        assert get_state_at_ledger(contract, 2000).ledger_sequence == 1000
+        assert get_state_at_ledger(contract, 5000).ledger_sequence == 3000
+
+    def test_compressed_snapshot_is_returned_and_decodes(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = 200
+        contract = TrackedContractFactory()
+        state = {"entries": {"k": "x" * 500}}
+        create_contract_snapshot(contract, 1000, state)
+        snapshot = get_state_at_ledger(contract, 1500)
+        assert snapshot.state_data["_compressed"] is True
+        assert decode_state_payload(snapshot.state_data) == state
+
+
+class TestSnapshotSettings:
+    def test_snapshot_interval_uses_setting(self, settings):
+        settings.CONTRACT_SNAPSHOT_INTERVAL = 250
+        assert snapshot_interval() == 250
+
+    def test_snapshot_interval_coerces_strings(self, settings):
+        settings.CONTRACT_SNAPSHOT_INTERVAL = "500"
+        assert snapshot_interval() == 500
+
+    def test_snapshot_interval_falls_back_to_default(self, settings):
+        del settings.CONTRACT_SNAPSHOT_INTERVAL
+        assert snapshot_interval() == DEFAULT_SNAPSHOT_INTERVAL == 1000
+
+    def test_max_snapshot_bytes_uses_setting(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = 4096
+        assert max_snapshot_bytes() == 4096
+
+    def test_max_snapshot_bytes_coerces_strings(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = "2048"
+        assert max_snapshot_bytes() == 2048
+
+    def test_max_snapshot_bytes_falls_back_to_default(self, settings):
+        del settings.CONTRACT_SNAPSHOT_MAX_BYTES
+        assert max_snapshot_bytes() == DEFAULT_MAX_SNAPSHOT_BYTES == 1_048_576
+
+    @pytest.mark.django_db
+    def test_interval_setting_drives_should_snapshot(self, settings):
+        settings.CONTRACT_SNAPSHOT_INTERVAL = 250
+        contract = TrackedContractFactory(last_indexed_ledger=750)
+        assert should_snapshot_contract(contract) is True
+        contract.last_indexed_ledger = 1100
+        assert should_snapshot_contract(contract) is False
+
+
+def _incompressible(seed: str, length: int) -> str:
+    """Deterministic high-entropy text, so gzip cannot shrink it under the limit."""
+    out, block = [], seed.encode()
+    while sum(map(len, out)) < length:
+        block = hashlib.sha256(block).digest()
+        out.append(block.hex())
+    return "".join(out)[:length]
+
+
+class TestSnapshotSizeLimit:
+    def test_small_state_is_stored_unchanged(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = 1024
+        state = {"supply": 1}
+        assert normalize_state_payload(state) is state
+
+    def test_state_exactly_at_the_limit_is_not_altered(self, settings):
+        state = {"k": "v" * 10}
+        size = len(json.dumps(state, separators=(",", ":"), sort_keys=True))
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = size
+        assert normalize_state_payload(state) == state
+
+    def test_oversized_incompressible_state_is_truncated(self, settings):
+        limit = 400
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = limit
+        state = {f"key{i}": _incompressible(f"s{i}", 60) for i in range(10)}
+        original_size = len(json.dumps(state, separators=(",", ":"), sort_keys=True))
+
+        stored = normalize_state_payload(state)
+
+        assert stored["_truncated"] is True
+        assert stored["_original_size"] == original_size
+        kept = [k for k in state if k in stored]
+        dropped = stored["_truncated_keys"]
+        # Keys are kept in order until the budget (half the limit) is spent;
+        # every other key is listed, so nothing is silently lost.
+        assert kept and dropped
+        assert sorted(kept + dropped) == sorted(state)
+        assert all(stored[k] == state[k] for k in kept)
+        kept_size = 2 + sum(
+            len(json.dumps({k: state[k]}, separators=(",", ":"))) for k in kept
+        )
+        assert kept_size <= limit // 2
+
+    def test_truncated_state_decodes_without_markers(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = 400
+        state = {f"key{i}": _incompressible(f"d{i}", 60) for i in range(10)}
+        decoded = decode_state_payload(normalize_state_payload(state))
+        assert "_truncated" not in decoded
+        assert "_original_size" not in decoded
+        assert "_truncated_keys" in decoded
+
+    @pytest.mark.django_db
+    def test_truncated_snapshot_round_trips_through_get_state_at_ledger(self, settings):
+        settings.CONTRACT_SNAPSHOT_MAX_BYTES = 400
+        contract = TrackedContractFactory()
+        state = {f"key{i}": _incompressible(f"g{i}", 60) for i in range(10)}
+        create_contract_snapshot(contract, 1000, state)
+        snapshot = get_state_at_ledger(contract, 1000)
+        assert snapshot.state_data["_truncated"] is True
+        assert set(decode_state_payload(snapshot.state_data)["_truncated_keys"]) <= set(
+            state
+        )

@@ -1,5 +1,8 @@
 # Event Explorer Dashboard - Architecture
 
+Component paths in this document refer to `soroscan-frontend/app/dashboard/`. For the feature overview and usage notes,
+see `soroscan-frontend/app/dashboard/README.md`.
+
 ## System Overview
 
 ```

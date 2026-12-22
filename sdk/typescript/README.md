@@ -29,8 +29,6 @@ pnpm add @soroscan/sdk
 
 ## Quick Start
 
-> See [QUICKSTART.md](QUICKSTART.md) for a step-by-step walkthrough.
-
 ```ts
 import { SoroScanClient } from "@soroscan/sdk";
 

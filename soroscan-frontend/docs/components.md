@@ -228,8 +228,7 @@ export const AllVariants: Story = {
 1. **Cover Edge Cases**: Add stories for loading, disabled, overflow, error, and dark mode variants.
 1. **All Variants Showcase**: Include an `AllVariants` story rendering all sizes and color options together for quick
    visual regression checking.
-1. **In-Browser Gallery**: Interactive component demonstrations can also be explored in the application gallery route at
-   `/gallery`.
+1. **Storybook Showcase**: Interactive component demonstrations are available in Storybook (`pnpm storybook`).
 
 ---
 

@@ -9,13 +9,18 @@ maintains per-contract event counters and recent-event buffers.
 ## Prerequisites
 
 | Tool | Version | Install |
-|------|---------|---------|
-| Rust | 1.85+ | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
-| `wasm32-unknown-unknown` target | — | `rustup target add wasm32-unknown-unknown` |
+| ---- | ------- | -------- |
+| Rust | 1.85.0 (pinned) | Pinned to 1.85.0 by [`../rust-toolchain.toml`](../rust-toolchain.toml); rustup installs it automatically |
+| `wasm32v1-none` target | — | Installed automatically by [`../rust-toolchain.toml`](../rust-toolchain.toml) |
 | Stellar CLI (`stellar`) | 21+ | See [Stellar CLI docs](https://developers.stellar.org/docs/tools/stellar-cli) |
 
 > **Note:** The Stellar CLI was previously distributed as `soroban`. If you have
 > an older installation, replace `stellar` with `soroban` in the commands below.
+>
+> **Wasm target:** build with `--target wasm32v1-none`. On Rust 1.82 and later,
+> targeting `wasm32-unknown-unknown` produces a contract that fails at runtime
+> with `WasmVm InvalidAction`. The pinned toolchain file installs the correct
+> target for you.
 
 ---
 
@@ -26,13 +31,13 @@ maintains per-contract event counters and recent-event buffers.
 Run from the `soroscan_core/` directory:
 
 ```bash
-cargo build --target wasm32-unknown-unknown --release
+cargo build --target wasm32v1-none --release
 ```
 
 The compiled binary is placed at:
 
 ```
-target/wasm32-unknown-unknown/release/soroscan_core.wasm
+target/wasm32v1-none/release/soroscan_core.wasm
 ```
 
 ### 2. Optimize the WASM binary (recommended)
@@ -43,13 +48,13 @@ size reduction you can run the Stellar CLI optimizer:
 
 ```bash
 stellar contract optimize \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm
 ```
 
 This produces an optimized file alongside the original:
 
 ```
-target/wasm32-unknown-unknown/release/soroscan_core.optimized.wasm
+target/wasm32v1-none/release/soroscan_core.optimized.wasm
 ```
 
 ---
@@ -67,7 +72,7 @@ connection is required.
 ### Test coverage
 
 | Test | What it covers |
-|------|----------------|
+| ---- | -------------- |
 | `test_add_indexer` | Admin can add an indexer; `IndexerAdded` event is emitted |
 | `test_remove_indexer` | Admin can remove an indexer; `IndexerRemoved` event is emitted |
 | `test_pause_indexer` | Admin can pause an indexer; `IndexerPaused` event is emitted |
@@ -89,7 +94,7 @@ connection is required.
 
 ```bash
 stellar contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --source <YOUR_SECRET_KEY_OR_ALIAS> \
   --network testnet
 ```
@@ -107,7 +112,7 @@ stellar network add testnet \
 
 ```bash
 stellar contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --source <YOUR_SECRET_KEY_OR_ALIAS> \
   --rpc-url <RPC_URL> \
   --network-passphrase "<NETWORK_PASSPHRASE>"
@@ -140,23 +145,23 @@ stellar contract invoke \
 ## Quick Reference
 
 ```bash
-# 1. Add the WASM target (once)
-rustup target add wasm32-unknown-unknown
+# 0. Toolchain and wasm32v1-none target are pinned by ../rust-toolchain.toml;
+#    rustup installs them automatically on first cargo command.
 
-# 2. Build
-cargo build --target wasm32-unknown-unknown --release
+# 1. Build
+cargo build --target wasm32v1-none --release
 
-# 3. (Optional) Optimize
+# 2. (Optional) Optimize
 stellar contract optimize \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm
 
-# 4. Deploy to testnet
+# 3. Deploy to testnet
 stellar contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --source <YOUR_SECRET_KEY_OR_ALIAS> \
   --network testnet
 
-# 5. Initialize
+# 4. Initialize
 stellar contract invoke \
   --id <CONTRACT_ID> \
   --source <YOUR_SECRET_KEY_OR_ALIAS> \

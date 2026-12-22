@@ -29,10 +29,10 @@ kubectl exec -it deployment/soroscan-backend -- python manage.py reset_admin_pas
 
 ## Options
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--username` | User to reset | `admin` |
-| `--password` | New password | Prompts interactively |
+| Option       | Description   | Default               |
+| ------------ | ------------- | --------------------- |
+| `--username` | User to reset | `admin`               |
+| `--password` | New password  | Prompts interactively |
 
 ## Examples
 
@@ -59,7 +59,7 @@ docker-compose exec backend python manage.py reset_admin_password --password adm
 ## Error Messages
 
 | Error | Meaning | Solution |
-|-------|---------|----------|
+| ------- | --------- | ---------- |
 | `User 'X' does not exist` | User not found | Check username or create user first |
 | `Passwords do not match` | Confirmation failed | Re-enter matching passwords |
 | `Password cannot be empty` | Empty password | Provide a non-empty password |
@@ -129,5 +129,5 @@ python manage.py changepassword admin
 ## Documentation
 
 - Full docs: `RESET_ADMIN_PASSWORD.md`
-- Implementation: `RESET_ADMIN_PASSWORD_SUMMARY.md`
+- Implementation notes: `../../docs/archive/implementation-summaries/RESET_ADMIN_PASSWORD_SUMMARY.md`
 - Tests: `soroscan/ingest/tests/test_reset_admin_password.py`

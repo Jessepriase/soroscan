@@ -259,21 +259,20 @@ def export_avro(
     parsed_schema = fastavro.parse_schema(avro_schema)
 
     count = 0
-    records = []
-    for event in _iter_events(
-        contract_id, start_ledger, end_ledger, start_date, end_date
-    ):
-        records.append(_event_to_dict(event))
-        count += 1
-        if len(records) >= CHUNK_SIZE:
-            with open(path, "ab") as f:
-                fastavro.writer(f, parsed_schema, records)
-            records = []
 
-    if records:
-        mode = "ab" if count > len(records) else "wb"
-        with open(path, mode) as f:
-            fastavro.writer(f, parsed_schema, records)
+    def _records():
+        nonlocal count
+        for event in _iter_events(
+            contract_id, start_ledger, end_ledger, start_date, end_date
+        ):
+            count += 1
+            yield _event_to_dict(event)
+
+    # One writer over a generator keeps the export streaming, produces a single
+    # valid Avro container (including for zero events), and overwrites any
+    # existing file. Appending per chunk with mode "ab" is rejected by fastavro.
+    with open(path, "wb") as f:
+        fastavro.writer(f, parsed_schema, _records())
 
     return count
 

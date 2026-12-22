@@ -241,7 +241,5 @@ The component uses SoroScan's terminal theme:
 
 ## Examples
 
-See the following files for complete examples:
-
-- `examples/ResponsiveTableDemo.tsx` - Comprehensive demo with multiple data types
-- `examples/ResponsiveTableUsage.tsx` - Basic and advanced usage patterns
+See `ResponsiveTable.stories.tsx` in Storybook (`pnpm storybook`) for complete examples, including loading and empty
+states.

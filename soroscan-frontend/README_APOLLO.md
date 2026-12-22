@@ -61,16 +61,6 @@ localStorage.setItem('access_token', yourJwtToken);
 
 ## 🧪 Test Connection
 
-Add this to any page to test:
-
-```typescript
-import { ApolloTestComponent } from '@/components/apollo/ApolloTestComponent';
-
-export default function TestPage() {
-  return <ApolloTestComponent />;
-}
-```
-
 ## 🔧 Custom Hooks
 
 ```typescript

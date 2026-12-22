@@ -1,0 +1,8 @@
+[toolchain]
+# Pinned so contributors and CI build with the same compiler and the correct
+# wasm target. Rust >= 1.82 must build Soroban contracts for wasm32v1-none;
+# building for wasm32-unknown-unknown instead produces a contract that fails
+# at runtime with WasmVm InvalidAction.
+channel = "1.85.0"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32v1-none"]

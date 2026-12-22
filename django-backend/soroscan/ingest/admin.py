@@ -721,6 +721,98 @@ class ContractEventAdmin(AdminAuditMixin, admin.ModelAdmin):
         return HttpResponse(html)
 
 
+@admin.register(ContractInvocation)
+class ContractInvocationAdmin(AdminAuditMixin, admin.ModelAdmin):
+    """
+    Read-only admin interface for contract function invocations.
+
+    ContractInvocation records are append-only history of function calls that
+    generated events. Manual editing, adding, and deletion are disabled.
+    """
+
+    list_display = [
+        "id",
+        "contract_name",
+        "function_name",
+        "caller_short",
+        "ledger_sequence",
+        "created_at",
+        "tx_hash_short",
+    ]
+    list_filter = [
+        "function_name",
+        "contract",
+        "created_at",
+    ]
+    search_fields = [
+        "contract__contract_id",
+        "contract__name",
+        "function_name",
+        "caller",
+        "tx_hash",
+    ]
+    readonly_fields = [
+        "contract",
+        "tx_hash",
+        "caller",
+        "function_name",
+        "parameters",
+        "result",
+        "ledger_sequence",
+        "created_at",
+    ]
+    fieldsets = (
+        ("Invocation Details", {
+            "fields": (
+                "contract",
+                "function_name",
+                "caller",
+                "tx_hash",
+                "ledger_sequence",
+                "created_at",
+            ),
+        }),
+        ("Parameters & Result", {
+            "fields": ("parameters", "result"),
+            "classes": ("collapse",),
+        }),
+    )
+    ordering = ["-created_at"]
+    date_hierarchy = "created_at"
+
+    def get_queryset(self, request):
+        """Optimize queries with select_related to prevent N+1 issues."""
+        queryset = super().get_queryset(request)
+        return queryset.select_related("contract")
+
+    def has_add_permission(self, request):
+        """Disable creating invocations via admin - append-only history."""
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        """Make invocation view read-only."""
+        return True  # Allow viewing, but all fields readonly
+
+    def has_delete_permission(self, request, obj=None):
+        """Prevent deletion of invocation history."""
+        return False
+
+    @admin.display(description="Contract")
+    def contract_name(self, obj):
+        """Display contract name."""
+        return obj.contract.name
+
+    @admin.display(description="Caller")
+    def caller_short(self, obj):
+        """Display shortened caller address."""
+        return f"{obj.caller[:8]}...{obj.caller[-4:]}"
+
+    @admin.display(description="TX Hash")
+    def tx_hash_short(self, obj):
+        """Display shortened transaction hash."""
+        return f"{obj.tx_hash[:8]}...{obj.tx_hash[-4:]}"
+
+
 @admin.register(WebhookSubscription)
 class WebhookSubscriptionAdmin(AdminAuditMixin, admin.ModelAdmin):
     """Admin interface for webhook subscriptions with delivery status display."""

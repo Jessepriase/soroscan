@@ -197,11 +197,11 @@ celery -A soroscan beat --loglevel=info
 
 ```bash
 cd soroban-contracts/soroscan_core
-cargo build --target wasm32-unknown-unknown --release
+cargo build --target wasm32v1-none --release
 
 # Deploy to testnet
 soroban contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --network testnet
 
 # Update SOROSCAN_CONTRACT_ID in django-backend/.env
